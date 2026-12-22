@@ -14,6 +14,7 @@ from uuid_utils import UUID, uuid7
 
 from diracx.core.exceptions import (
     InputStatusConflictError,
+    ParcelNotFoundError,
     TransformationNotFoundError,
     WorkgraphNotFoundError,
 )
@@ -522,6 +523,62 @@ class TransformationDB(BaseSQLDB):
         if row is None:
             raise TransformationNotFoundError(transformation_id, "no compute facet")
         return row.ProcessID, row.RequirementsTemplate or {}
+
+    async def get_compute_parcel(self, parcel_id: AnyUUID) -> dict[str, Any]:
+        """Get what a compute backend reads to submit a parcel (DX-ADR-004).
+
+        Args:
+            parcel_id: The parcel.
+
+        Returns:
+            Its ``transformation_id`` (``None`` for a user parcel), the
+            ``process_id`` and ``parameters`` of its compute facet, the
+            ``stripped_spec`` of its transformation's workgraph (``None`` if
+            it has none), and the ``lfn`` and ``descriptor`` of each of its
+            ``inputs``, oldest first.
+
+        Raises:
+            ParcelNotFoundError: If the parcel has no compute facet.
+        """
+        stmt = (
+            select(
+                Parcels.transformation_id,
+                ComputeParcels.process_id,
+                ComputeParcels.parameters,
+                Workgraphs.stripped_spec,
+            )
+            .join(ComputeParcels, ComputeParcels.parcel_id == Parcels.parcel_id)
+            .outerjoin(
+                Transformations,
+                Transformations.transformation_id == Parcels.transformation_id,
+            )
+            .outerjoin(
+                Ownership, Ownership.ownership_id == Transformations.ownership_id
+            )
+            .outerjoin(Workgraphs, Workgraphs.workgraph_id == Ownership.workgraph_id)
+            .where(Parcels.parcel_id == parcel_id)
+        )
+        row = (await self.conn.execute(stmt)).one_or_none()
+        if row is None:
+            raise ParcelNotFoundError(parcel_id)
+        inputs = await self.conn.execute(
+            select(Inputs.lfn, Inputs.descriptor)
+            .join(
+                ParcelInputs,
+                (ParcelInputs.transformation_id == Inputs.transformation_id)
+                & (ParcelInputs.input_id == Inputs.input_id),
+            )
+            .where(ParcelInputs.parcel_id == parcel_id)
+            # The input identifier is a UUIDv7: key order is creation order
+            .order_by(Inputs.input_id)
+        )
+        return {
+            "transformation_id": row.TransformationID,
+            "process_id": row.ProcessID,
+            "parameters": row.Parameters or {},
+            "stripped_spec": row.StrippedSpec,
+            "inputs": [{"lfn": i.LFN, "descriptor": i.Descriptor} for i in inputs],
+        }
 
     async def insert_requirements(
         self, requirements: Mapping[bytes, dict[str, Any]]

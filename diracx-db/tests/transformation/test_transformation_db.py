@@ -13,6 +13,7 @@ from uuid_utils import UUID, uuid7
 from diracx.core.cwl import entry_identity, subgraph
 from diracx.core.exceptions import (
     InputStatusConflictError,
+    ParcelNotFoundError,
     TransformationNotFoundError,
 )
 from diracx.core.hashing import hash_json
@@ -975,3 +976,42 @@ async def test_insert_unassigned_inputs_rejects_invalid_feeder_input(
             )
         ).scalar_one()
     assert descriptor == {}
+
+
+async def test_get_compute_parcel(
+    transformation_db: TransformationDB, transformation_id: UUID, compute_facet
+):
+    async with transformation_db as db:
+        input_ids = await add_inputs(db, transformation_id, 2)
+        # A descriptor-only input, as the Integer feeder makes
+        (seed_input,) = await add_inputs(
+            db, transformation_id, 1, LFN=None, LFNSize=None, Descriptor={"seed": 7}
+        )
+        await db.conn.execute(
+            update(Workgraphs).values(stripped_spec={"class": "Workflow"})
+        )
+    parcel_id = uuid7()
+    parcel = NewComputeParcel(
+        parcel_id, None, {"extra": 1}, {}, [*input_ids, seed_input]
+    )
+    async with transformation_db as db:
+        await db.insert_compute_parcels(transformation_id, PROCESS_ID, [parcel])
+
+    async with transformation_db as db:
+        assert await db.get_compute_parcel(parcel_id) == {
+            "transformation_id": transformation_id,
+            "process_id": PROCESS_ID,
+            "parameters": {"extra": 1},
+            "stripped_spec": {"class": "Workflow"},
+            "inputs": [
+                {"lfn": f"/lhcb/{input_ids[0]}", "descriptor": {"Run": 1}},
+                {"lfn": f"/lhcb/{input_ids[1]}", "descriptor": {"Run": 1}},
+                {"lfn": None, "descriptor": {"seed": 7}},
+            ],
+        }
+
+
+async def test_get_compute_parcel_unknown(transformation_db: TransformationDB):
+    async with transformation_db as db:
+        with pytest.raises(ParcelNotFoundError):
+            await db.get_compute_parcel(uuid7())
