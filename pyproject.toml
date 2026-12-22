@@ -112,6 +112,7 @@ required-imports = ["from __future__ import annotations"]
 # Namespace package roots and standalone scripts intentionally lack __init__.py
 "*/src/diracx/_client_importer.py" = ["INP001"]
 ".github/workflows/*.py" = ["INP001"]
+"scripts/*.py" = ["INP001"]
 # mkdocs loads a hook by path rather than importing it, so the directory is not a package
 "hooks/*.py" = ["INP001"]
 
