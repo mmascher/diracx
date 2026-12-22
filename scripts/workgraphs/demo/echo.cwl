@@ -2,8 +2,9 @@ cwlVersion: v1.2
 class: CommandLineTool
 baseCommand: [echo]
 inputs:
-  - id: seed
-    type: [File, string]
+  # A parcel's inputs all come in one run
+  - id: seeds
+    type: int[]
     inputBinding: {position: 1}
 outputs:
   - id: out

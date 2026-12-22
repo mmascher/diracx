@@ -8,7 +8,7 @@ hints:
     type: Demo
 inputs:
   - id: seeds
-    type: {type: array, items: [File, string]}
+    type: int[]
     dirac:Feeder: {name: Integer, args: {max_count: 10}}
 steps:
   - id: echo
@@ -17,7 +17,7 @@ steps:
       - class: dirac:Transformation
         packer: {name: FixedSize, args: {group_size: 2}}
     in:
-      - {id: seed, source: seeds}
+      - {id: seeds, source: seeds}
     out: [out]
 outputs:
   - {id: results, type: File, outputSource: echo/out}
