@@ -211,6 +211,7 @@ nav:
         - dev/how-to/use-the-demo/index.md
         - Accessing the client: dev/how-to/use-the-demo/swagger.md
         - Accessing DiracX Web: dev/how-to/use-the-demo/web.md
+        - Run the Transformation System: dev/how-to/use-the-demo/transformation-system.md
       - Backend:
         - Add functionality:
           - dev/how-to/add-functionality/index.md
