@@ -59,12 +59,6 @@ Enable the resource-status system
 
 Enable the transformations system
 
-#### `DIRACX_SERVICE_TRANSFORMATIONS_ENABLED`
-
-*Optional*, default value: `True`
-
-Enable the TRANSFORMATIONS router
-
 ### `OPENSEARCH_DBS`
 
 *Optional*
@@ -476,3 +470,50 @@ Maximum number of parcels the monitor claims in one run.
 *Optional*, default value: `5`
 
 Simulated run time between a parcel's submission and its completion.
+
+## CondorComputeBackendSettings
+
+Settings controlling the HTCondor compute backend.
+
+### `DIRACX_TASKS_CONDOR_COMPUTE_BACKEND_ENABLED`
+
+*Optional*, default value: `False`
+
+Whether the backend's periodic tasks are scheduled.
+
+### `DIRACX_TASKS_CONDOR_COMPUTE_BACKEND_INTERVAL_SECONDS`
+
+*Optional*, default value: `60`
+
+How often the backend looks for unassigned compute parcels.
+
+### `DIRACX_TASKS_CONDOR_COMPUTE_BACKEND_STATUS_INTERVAL_SECONDS`
+
+*Optional*, default value: `120`
+
+How often the backend reads the state of its jobs from the schedd.
+
+### `DIRACX_TASKS_CONDOR_COMPUTE_BACKEND_MAX_PARCELS_PER_CYCLE`
+
+*Optional*, default value: `100`
+
+Maximum number of parcels claimed in one run.
+
+### `DIRACX_TASKS_CONDOR_COMPUTE_BACKEND_SCHEDD_NAME`
+
+*Optional*, default value: `None`
+
+Name of the schedd to submit to; the local schedd if unset.
+
+### `DIRACX_TASKS_CONDOR_COMPUTE_BACKEND_COLLECTOR_HOST`
+
+*Optional*, default value: `None`
+
+Collector locating `schedd_name`; the local one if unset.
+
+### `DIRACX_TASKS_CONDOR_COMPUTE_BACKEND_SUBMIT_ATTRIBUTES`
+
+*Optional*, default value: `{}`
+
+Extra lines of every submit description, such as the sites a pool
+requires (`{"+DESIRED_Sites": "\"T2_CH_CERN\""}`).

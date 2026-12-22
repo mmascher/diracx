@@ -20,6 +20,7 @@ __all__ = [
     "InvalidWorkgraphError",
     "InvalidWorkgraphTransitionError",
     "NotReadyError",
+    "ParcelNotFoundError",
     "PendingAuthorizationError",
     "PilotAlreadyAssociatedWithJobError",
     "PilotAlreadyExistsError",
@@ -224,6 +225,18 @@ class WorkgraphNotFoundError(DiracError):
     def __init__(self, workgraph_id: UUID):
         self.workgraph_id = workgraph_id
         super().__init__(f"Workgraph {workgraph_id} not found")
+
+
+class ParcelNotFoundError(DiracError):
+    """Raised when a parcel cannot be found.
+
+    Attributes:
+        parcel_id: Identifier of the missing parcel.
+    """
+
+    def __init__(self, parcel_id: UUID):
+        self.parcel_id = parcel_id
+        super().__init__(f"Parcel {parcel_id} not found")
 
 
 class InputStatusConflictError(DiracError):

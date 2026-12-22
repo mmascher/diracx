@@ -212,6 +212,7 @@ nav:
         - Accessing the client: dev/how-to/use-the-demo/swagger.md
         - Accessing DiracX Web: dev/how-to/use-the-demo/web.md
         - Run the Transformation System: dev/how-to/use-the-demo/transformation-system.md
+        - Run parcels on HTCondor: dev/how-to/use-the-demo/htcondor-compute-backend.md
       - Backend:
         - Add functionality:
           - dev/how-to/add-functionality/index.md

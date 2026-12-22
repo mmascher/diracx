@@ -145,6 +145,10 @@ cmd = "cd extensions/gubbins/gubbins-tasks/ && pytest"
 description = "Run the tests for gubbins-tasks"
 
 # Features for running DiracX locally
+# The HTCondor compute backend's Python bindings, as a wheel for Linux only:
+# conda's osx-arm64 build would hold back the whole solve group
+[feature.run-local.target.linux-64.pypi-dependencies]
+htcondor = ">=25"
 [feature.run-local.tasks.local-start]
 cmd = "bash run_local.sh"
 description = "Launch the full DiracX stack locally (seaweedfs, Redis, uvicorn, scheduler, workers), add --otel to print the OpenTelemetry data"
@@ -258,7 +262,7 @@ description = "Auto-discover and generate settings documentation with validation
 
 [environments]
 # DiracX environments
-default = {features = ["task-diracx", "diracx", "diracx-core", "diracx-api", "diracx-cli", "diracx-client", "diracx-db", "diracx-logic", "diracx-routers", "diracx-tasks", "settings-doc"], solve-group = "diracx"}
+default = {features = ["task-diracx", "run-local", "diracx", "diracx-core", "diracx-api", "diracx-cli", "diracx-client", "diracx-db", "diracx-logic", "diracx-routers", "diracx-tasks", "settings-doc"], solve-group = "diracx"}
 diracx-core = {features = ["task-diracx-core", "diracx-core"], solve-group = "diracx"}
 diracx-api = {features = ["task-diracx-api", "diracx-api", "diracx-client", "diracx-core"], solve-group = "diracx"}
 diracx-cli = {features = ["task-diracx-cli", "diracx-cli", "diracx-api", "diracx-client", "diracx-core"], solve-group = "diracx"}

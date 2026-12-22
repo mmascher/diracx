@@ -44,6 +44,9 @@ diracx-tasks = "diracx.tasks.task_run:main"
 CleanSandboxStoreTask = "diracx.tasks.jobs:CleanSandboxStoreTask"
 
 [project.entry-points."diracx.tasks.transformations"]
+CondorComputeBackendMonitorTask = "diracx.tasks.transformations:CondorComputeBackendMonitorTask"
+CondorStatusCollectorTask = "diracx.tasks.transformations:CondorStatusCollectorTask"
+CondorSubmitParcelTask = "diracx.tasks.transformations:CondorSubmitParcelTask"
 DummyComputeBackendMonitorTask = "diracx.tasks.transformations:DummyComputeBackendMonitorTask"
 DummyComputeBackendTask = "diracx.tasks.transformations:DummyComputeBackendTask"
 PackTransformationTask = "diracx.tasks.transformations:PackTransformationTask"
