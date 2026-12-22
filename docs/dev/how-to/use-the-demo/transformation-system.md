@@ -20,20 +20,12 @@ Every later Transformation System deliverable updates this page.
 ## Start the demo
 
 The Transformation System is off by default, and the demo does not create
-its database. Save these values as `transformation-system.values.yaml`:
+its database. These values, in
+`scripts/workgraphs/demo/transformation-system.values.yaml`, switch it on and
+add the database:
 
 ```yaml
-diracx:
-  settings:
-    # The Transformation System is off unless switched on
-    DIRACX_SYSTEM_TRANSFORMATIONS_ENABLED: "true"
-    # Stands in for the dispatcher and a real compute backend
-    DIRACX_TASKS_DUMMY_COMPUTE_BACKEND_ENABLED: "true"
-    DIRACX_TASKS_DUMMY_COMPUTE_BACKEND_INTERVAL_SECONDS: "10"
-  sqlDbs:
-    dbs:
-      # Empty, not null: Helm drops a key whose value is null
-      TransformationDB: ""
+--8<-- "scripts/workgraphs/demo/transformation-system.values.yaml"
 ```
 
 The settings must be strings, so they go in a values file: `--set-value`
@@ -44,7 +36,7 @@ Start the demo with the file and your clone of `diracx`:
 
 ```bash
 cd diracx-charts
-./run_demo.sh --ci-values transformation-system.values.yaml ../diracx
+./run_demo.sh --ci-values ../diracx/scripts/workgraphs/demo/transformation-system.values.yaml ../diracx
 ```
 
 Write `--ci-values <file>` with a space: `run_demo.sh` does not accept

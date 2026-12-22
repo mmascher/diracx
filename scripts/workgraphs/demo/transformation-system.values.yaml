@@ -1,0 +1,11 @@
+diracx:
+  settings:
+    # The Transformation System is off unless switched on
+    DIRACX_SYSTEM_TRANSFORMATIONS_ENABLED: "true"
+    # Stands in for the dispatcher and a real compute backend
+    DIRACX_TASKS_DUMMY_COMPUTE_BACKEND_ENABLED: "true"
+    DIRACX_TASKS_DUMMY_COMPUTE_BACKEND_INTERVAL_SECONDS: "10"
+  sqlDbs:
+    dbs:
+      # Empty, not null: Helm drops a key whose value is null
+      TransformationDB: ""
