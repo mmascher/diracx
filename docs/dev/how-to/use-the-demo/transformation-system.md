@@ -17,6 +17,20 @@ Every later Transformation System deliverable updates this page.
     workgraph). Until both are merged, run the demo from a branch that has
     them.
 
+## Setup the repositories and branches
+
+Clone the repositories and checkout the correct branches:
+
+```bash
+git clone git@github.com:DIRACGrid/diracx.git
+cd diracx
+git remote add marco git@github.com:mmascher/diracx.git
+git fetch marco
+git checkout marco/ts-e2e-demo -b ts-e2e-demo
+cd ..
+git clone git@github.com:DIRACGrid/diracx-charts.git
+```
+
 ## Start the demo
 
 The Transformation System is off by default, and the demo does not create
@@ -92,6 +106,14 @@ pixi run -e default dirac login diracAdmin
 
 Open the URL it prints and log in as `admin@example.com` with the password
 `password`.
+
+Note: if you have logged in to an earlier demo, remove the cached token:
+
+```bash
+rm ~/.cache/diracx/credentials.json
+```
+
+and log in again.
 
 ## Submit and start the workgraph
 
