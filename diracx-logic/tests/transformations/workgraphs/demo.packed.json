@@ -1,0 +1,73 @@
+{
+  "$graph": [
+    {
+      "class": "Workflow",
+      "label": "Demo",
+      "inputs": [
+        {
+          "id": "#main/seeds",
+          "type": {
+            "type": "array",
+            "items": "int"
+          }
+        }
+      ],
+      "steps": [
+        {
+          "id": "#main/echo",
+          "run": "#echo.cwl",
+          "in": [
+            {
+              "id": "#main/echo/seeds",
+              "source": "#main/seeds"
+            }
+          ],
+          "out": [
+            "#main/echo/out"
+          ]
+        }
+      ],
+      "id": "#main",
+      "outputs": [
+        {
+          "id": "#main/results",
+          "type": "File",
+          "outputSource": "#main/echo/out"
+        }
+      ]
+    },
+    {
+      "class": "CommandLineTool",
+      "baseCommand": [
+        "echo"
+      ],
+      "inputs": [
+        {
+          "id": "#echo.cwl/seeds",
+          "type": {
+            "type": "array",
+            "items": "int"
+          },
+          "inputBinding": {
+            "position": 1
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "id": "#echo.cwl/out",
+          "type": "File",
+          "outputBinding": {
+            "glob": "cwl.stdout"
+          }
+        }
+      ],
+      "id": "#echo.cwl",
+      "stdout": "cwl.stdout"
+    }
+  ],
+  "cwlVersion": "v1.2",
+  "$namespaces": {
+    "dirac": "https://diracgrid.org/cwl#"
+  }
+}

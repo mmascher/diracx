@@ -9,11 +9,17 @@ __all__ = [
     "FixedSizePackerArgs",
     "IntegerFeederArgs",
     "InvalidProcessError",
+    "ParcelJob",
     "PluginKind",
     "StoredProcess",
+    "UnrunnableParcelError",
+    "build_parcel_job",
     "check_submission",
+    "claim_parcels_for_condor",
     "compile_workgraph",
     "complete_on_dummy_backend",
+    "condor_parcels",
+    "fail_unsubmitted",
     "feed_transformation",
     "fixed_size_packer",
     "integer_feeder",
@@ -21,6 +27,8 @@ __all__ = [
     "list_packable_transformation_ids",
     "load_plugin",
     "load_process",
+    "mark_finished",
+    "mark_submitted",
     "pack_transformation",
     "set_parcel_status",
     "start_workgraph",
@@ -30,6 +38,16 @@ __all__ = [
     "validate_plugin_args",
 ]
 
+from .condor_backend import (
+    ParcelJob,
+    UnrunnableParcelError,
+    build_parcel_job,
+    claim_parcels_for_condor,
+    condor_parcels,
+    fail_unsubmitted,
+    mark_finished,
+    mark_submitted,
+)
 from .dummy_compute_backend import (
     complete_on_dummy_backend,
     submit_to_dummy_backend,

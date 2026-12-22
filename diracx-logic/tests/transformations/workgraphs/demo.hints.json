@@ -1,0 +1,26 @@
+{
+  "#main": {
+    "Workgraph": {
+      "schema_version": "1.0",
+      "type": "Demo"
+    }
+  },
+  "#main/seeds": {
+    "Feeder": {
+      "name": "Integer",
+      "args": {
+        "max_count": 10
+      }
+    }
+  },
+  "#main/echo": {
+    "Transformation": {
+      "packer": {
+        "name": "FixedSize",
+        "args": {
+          "group_size": 2
+        }
+      }
+    }
+  }
+}
