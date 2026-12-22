@@ -171,10 +171,11 @@ run logs `Packed transformation <id>: ... parcels_created=5 inputs_assigned=10 .
 
 - **One transformation per workgraph.** A workgraph must have exactly one
     step, which becomes a compute transformation.
-- **Nothing really runs.** The dummy compute backend stands in for both the
-    dispatcher and a real compute backend. There is no job wrapper: every
-    parcel succeeds, its command is never executed and it produces no output
-    files.
+- **Nothing really runs in the demo.** The dummy compute backend stands in
+    for both the dispatcher and a real compute backend: every parcel
+    succeeds, its command is never executed and it produces no output files.
+    The [HTCondor compute backend](htcondor-compute-backend.md) runs parcels
+    with cwltool, with `run_local.sh` rather than the demo.
 - **One feeder and one packer.** DiracX installs only the `Integer` feeder
     and the `FixedSize` packer. A workgraph naming another plugin is still
     accepted, but every feeder or packer run then fails with
