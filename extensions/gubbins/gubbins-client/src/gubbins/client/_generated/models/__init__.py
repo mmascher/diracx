@@ -58,6 +58,7 @@ from ._models import (  # type: ignore
     VOInfo,
     ValidationError,
     VectorSearchSpec,
+    WorkgraphSubmission,
     WorkgraphSubmissionResult,
 )
 
@@ -122,6 +123,7 @@ __all__ = [
     "VOInfo",
     "ValidationError",
     "VectorSearchSpec",
+    "WorkgraphSubmission",
     "WorkgraphSubmissionResult",
     "ChecksumAlgorithm",
     "JobStatus",

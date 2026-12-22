@@ -58,16 +58,45 @@ def test_start_unknown_workgraph(normal_user_client):
 
 
 def test_submit_invalid_workgraph(normal_user_client):
-    document = copy.deepcopy(EXAMPLE)
-    steps = document["$graph"][0]["steps"]
+    submission = copy.deepcopy(EXAMPLE)
+    steps = submission["document"]["$graph"][0]["steps"]
     second = copy.deepcopy(steps[0])
     second["id"] = "#main/Second"
     steps.append(second)
-    r = normal_user_client.post(ENDPOINT, json=document)
+    r = normal_user_client.post(ENDPOINT, json=submission)
     assert r.status_code == HTTPStatus.UNPROCESSABLE_ENTITY, r.text
     assert r.json()["detail"] == [
         "a workgraph must have exactly one step for now, not 2"
     ]
+
+
+def test_submit_refuses_hints_in_the_document(normal_user_client):
+    # The hints travel beside the document, never inside it
+    submission = copy.deepcopy(EXAMPLE)
+    main = submission["document"]["$graph"][0]
+    main["hints"] = [
+        {"class": "https://diracgrid.org/cwl#Workgraph", **hints}
+        for hints in submission["hints"]["#main"].values()
+    ]
+    r = normal_user_client.post(ENDPOINT, json=submission)
+    assert r.status_code == HTTPStatus.UNPROCESSABLE_ENTITY, r.text
+    assert "must be submitted in hints" in r.text
+
+
+def test_submit_refuses_a_hint_on_an_unknown_object(normal_user_client):
+    submission = copy.deepcopy(EXAMPLE)
+    submission["hints"]["#main/Nowhere"] = submission["hints"].pop("#main/MCSimulation")
+    r = normal_user_client.post(ENDPOINT, json=submission)
+    assert r.status_code == HTTPStatus.UNPROCESSABLE_ENTITY, r.text
+    assert (
+        "dirac:Transformation is on #main/Nowhere, "
+        "which the document does not have" in r.json()["detail"]
+    )
+
+
+def test_submit_requires_hints(normal_user_client):
+    r = normal_user_client.post(ENDPOINT, json={"document": EXAMPLE["document"]})
+    assert r.status_code == HTTPStatus.UNPROCESSABLE_ENTITY, r.text
 
 
 def test_submit_requires_a_json_object(normal_user_client):

@@ -36,6 +36,7 @@ __all__ = [
     "TransformationStatus",
     "WorkgraphHint",
     "WorkgraphStatus",
+    "WorkgraphSubmission",
     "WorkgraphSubmissionResult",
 ]
 
@@ -78,5 +79,6 @@ from .workgraph import (
     PackerSpec,
     TransformationHint,
     WorkgraphHint,
+    WorkgraphSubmission,
     WorkgraphSubmissionResult,
 )

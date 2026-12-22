@@ -51,6 +51,19 @@ class WorkgraphHint(_Hint):
     type: str = Field(min_length=1, max_length=32)
 
 
+class WorkgraphSubmission(BaseModel):
+    """A workgraph to submit: the packed CWL document and its ``dirac:`` hints.
+
+    The document is the one ``cwltool --pack`` makes, holding no ``dirac:``
+    hint or field. Those travel in ``hints``, by the packed id of the object
+    that held them in the CWL files and then by bare name, as the CLI's
+    ``pack`` returns them (``diracx.core.cwl.DiracHints``).
+    """
+
+    document: dict[str, Any]
+    hints: dict[str, dict[str, Any]]
+
+
 class WorkgraphSubmissionResult(BaseModel):
     """What a successful workgraph submission created."""
 

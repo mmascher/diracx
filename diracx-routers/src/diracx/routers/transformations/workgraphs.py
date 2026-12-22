@@ -1,8 +1,9 @@
 """Provide the endpoints submitting and starting a workgraph (DX-ADR-007).
 
-A workgraph is a CWL v1.2 ``Workflow`` carrying ``dirac:`` hints, sent as the
-JSON document ``cwltool --pack`` makes. For now it must be made of a single
-step, which becomes a compute transformation (DIRACGrid/diracx#1081).
+A workgraph is a CWL v1.2 ``Workflow``, sent as the JSON document
+``cwltool --pack`` makes, with its ``dirac:`` hints beside it. For now it must
+be made of a single step, which becomes a compute transformation
+(DIRACGrid/diracx#1081).
 Submission stores it ``New``; starting it moves it to ``Active``, which is
 when its feeder runs.
 """
@@ -10,7 +11,7 @@ when its feeder runs.
 from __future__ import annotations
 
 from http import HTTPStatus
-from typing import Annotated, Any
+from typing import Annotated
 from uuid import UUID
 
 from fastapi import Body, Depends, HTTPException, Response
@@ -20,7 +21,10 @@ from diracx.core.exceptions import (
     InvalidWorkgraphTransitionError,
     WorkgraphNotFoundError,
 )
-from diracx.core.models.transformation import WorkgraphSubmissionResult
+from diracx.core.models.transformation import (
+    WorkgraphSubmission,
+    WorkgraphSubmissionResult,
+)
 from diracx.db.sql import TransformationDB
 from diracx.logic.transformations import start_workgraph as start_workgraph_bl
 from diracx.logic.transformations import submit_workgraph as submit_workgraph_bl
@@ -31,82 +35,75 @@ from .access_policies import ActionType, CheckTransformationPolicyCallable
 
 router = DiracxRouter()
 
-# A workgraph as cwltool --pack writes it: dirac: names as full IRIs, and the
-# step running another $graph entry
+# A workgraph as the CLI's pack submits it: the document cwltool --pack writes,
+# without dirac: hints, and the hints beside it by the id of their owner
 EXAMPLE_WORKGRAPHS = {
     "Simulation": {
         "value": {
-            "cwlVersion": "v1.2",
-            "$namespaces": {"dirac": "https://diracgrid.org/cwl#"},
-            "$graph": [
-                {
-                    "class": "Workflow",
-                    "id": "#main",
-                    "label": "MC simulation",
-                    "hints": [
-                        {
-                            "class": "https://diracgrid.org/cwl#Workgraph",
-                            "schema_version": "1.0",
-                            "type": "MCSimulation",
-                        }
-                    ],
-                    "inputs": [
-                        {
-                            "id": "#main/events",
-                            "type": {"type": "array", "items": ["File", "string"]},
-                            "https://diracgrid.org/cwl#Feeder": {
-                                "name": "Seeds",
-                                "args": {
-                                    "target_events": 600000,
-                                    "events_per_seed": 1000,
-                                },
-                            },
-                        }
-                    ],
-                    "steps": [
-                        {
-                            "id": "#main/MCSimulation",
-                            "hints": [
-                                {
-                                    "class": "https://diracgrid.org/cwl#Transformation",
-                                    "packer": {
-                                        "name": "FixedSize",
-                                        "args": {"group_size": 1},
-                                    },
-                                }
-                            ],
-                            "run": "#gauss.cwl",
-                            "in": [
-                                {
-                                    "id": "#main/MCSimulation/seed",
-                                    "source": "#main/events",
-                                }
-                            ],
-                            "out": ["#main/MCSimulation/sim-files"],
-                        }
-                    ],
-                    "outputs": [
-                        {
-                            "id": "#main/datasets",
-                            "type": "File[]",
-                            "outputSource": "#main/MCSimulation/sim-files",
-                        }
-                    ],
+            "document": {
+                "cwlVersion": "v1.2",
+                "$graph": [
+                    {
+                        "class": "Workflow",
+                        "id": "#main",
+                        "label": "MC simulation",
+                        "inputs": [
+                            {
+                                "id": "#main/events",
+                                "type": {"type": "array", "items": ["File", "string"]},
+                            }
+                        ],
+                        "steps": [
+                            {
+                                "id": "#main/MCSimulation",
+                                "run": "#gauss.cwl",
+                                "in": [
+                                    {
+                                        "id": "#main/MCSimulation/seed",
+                                        "source": "#main/events",
+                                    }
+                                ],
+                                "out": ["#main/MCSimulation/sim-files"],
+                            }
+                        ],
+                        "outputs": [
+                            {
+                                "id": "#main/datasets",
+                                "type": {"type": "array", "items": "File"},
+                                "outputSource": "#main/MCSimulation/sim-files",
+                            }
+                        ],
+                    },
+                    {
+                        "class": "CommandLineTool",
+                        "id": "#gauss.cwl",
+                        "baseCommand": ["lb-run", "Gauss"],
+                        "inputs": [
+                            {"id": "#gauss.cwl/seed", "type": ["File", "string"]}
+                        ],
+                        "outputs": [
+                            {
+                                "id": "#gauss.cwl/sim-files",
+                                "type": {"type": "array", "items": "File"},
+                                "outputBinding": {"glob": "*.sim"},
+                            }
+                        ],
+                    },
+                ],
+            },
+            "hints": {
+                "#main": {
+                    "Workgraph": {"schema_version": "1.0", "type": "MCSimulation"}
                 },
-                {
-                    "class": "CommandLineTool",
-                    "id": "#gauss.cwl",
-                    "baseCommand": ["lb-run", "Gauss"],
-                    "inputs": [{"id": "#gauss.cwl/seed", "type": ["File", "string"]}],
-                    "outputs": [
-                        {
-                            "id": "#gauss.cwl/sim-files",
-                            "type": "File[]",
-                            "outputBinding": {"glob": "*.sim"},
-                        }
-                    ],
+                "#main/events": {
+                    "Feeder": {"name": "Integer", "args": {"max_count": 10}}
                 },
-            ],
+                "#main/MCSimulation": {
+                    "Transformation": {
+                        "packer": {"name": "FixedSize", "args": {"group_size": 1}}
+                    }
+                },
+            },
         }
     },
 }
@@ -114,23 +111,27 @@ EXAMPLE_WORKGRAPHS = {
 
 @router.post("/workgraphs", status_code=HTTPStatus.CREATED)
 async def submit_workgraph(
-    document: Annotated[dict[str, Any], Body(openapi_examples=EXAMPLE_WORKGRAPHS)],
+    submission: Annotated[
+        WorkgraphSubmission, Body(openapi_examples=EXAMPLE_WORKGRAPHS)
+    ],
     transformation_db: TransformationDB,
     user_info: Annotated[AuthorizedUserInfo, Depends(verify_dirac_access_token)],
     check_permissions: CheckTransformationPolicyCallable,
 ) -> WorkgraphSubmissionResult:
     """Submit a workgraph made of a single transformation.
 
-    The document is the one ``cwltool --pack`` makes, self-contained: a
-    ``$graph`` whose ``#main`` workflow has exactly one step carrying
-    ``dirac:Transformation``, its ``run`` naming another entry or holding an
-    inline body. The workgraph and its transformation are created ``New``;
-    start the workgraph to run it.
+    The document is the one ``cwltool --pack`` makes, self-contained and
+    without ``dirac:`` hints: a ``$graph`` whose ``#main`` workflow has
+    exactly one step, its ``run`` naming another entry or holding an inline
+    body. The hints are submitted beside it, by the packed id of the object
+    that held them: ``Workgraph`` on ``#main``, ``Feeder`` on a workflow
+    input and ``Transformation`` on the step. The workgraph and its
+    transformation are created ``New``; start the workgraph to run it.
 
     \f
 
     Args:
-        document: The CWL workgraph document, as JSON.
+        submission: The packed CWL document and its ``dirac:`` hints.
         transformation_db: Database the workgraph is stored in.
         user_info: Authenticated identity of the submitter.
         check_permissions: Access-policy callback for workgraph operations.
@@ -140,12 +141,13 @@ async def submit_workgraph(
 
     Raises:
         HTTPException: With status 422 listing every problem found if the
-            document is not a valid workgraph.
+            document and its hints are not a valid workgraph.
     """
     await check_permissions(action=ActionType.SUBMIT_WORKGRAPH)
     try:
         return await submit_workgraph_bl(
-            document,
+            submission.document,
+            submission.hints,
             transformation_db=transformation_db,
             vo=user_info.vo,
             sub=user_info.sub,

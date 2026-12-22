@@ -4229,20 +4229,22 @@ class TransformationsOperations:
 
     @overload
     def submit_workgraph(
-        self, body: dict[str, Any], *, content_type: str = "application/json", **kwargs: Any
+        self, body: _models.WorkgraphSubmission, *, content_type: str = "application/json", **kwargs: Any
     ) -> _models.WorkgraphSubmissionResult:
         """Submit Workgraph.
 
         Submit a workgraph made of a single transformation.
 
-        The document is the one ``cwltool --pack`` makes, self-contained: a
-        ``$graph`` whose ``#main`` workflow has exactly one step carrying
-        ``dirac:Transformation``\\ , its ``run`` naming another entry or holding an
-        inline body. The workgraph and its transformation are created ``New``\\ ;
-        start the workgraph to run it.
+        The document is the one ``cwltool --pack`` makes, self-contained and
+        without ``dirac:`` hints: a ``$graph`` whose ``#main`` workflow has
+        exactly one step, its ``run`` naming another entry or holding an inline
+        body. The hints are submitted beside it, by the packed id of the object
+        that held them: ``Workgraph`` on ``#main``\\ , ``Feeder`` on a workflow
+        input and ``Transformation`` on the step. The workgraph and its
+        transformation are created ``New``\\ ; start the workgraph to run it.
 
         :param body: Required.
-        :type body: dict[str, any]
+        :type body: ~_generated.models.WorkgraphSubmission
         :keyword content_type: Body Parameter content-type. Content type parameter for JSON body.
          Default value is "application/json".
         :paramtype content_type: str
@@ -4259,11 +4261,13 @@ class TransformationsOperations:
 
         Submit a workgraph made of a single transformation.
 
-        The document is the one ``cwltool --pack`` makes, self-contained: a
-        ``$graph`` whose ``#main`` workflow has exactly one step carrying
-        ``dirac:Transformation``\\ , its ``run`` naming another entry or holding an
-        inline body. The workgraph and its transformation are created ``New``\\ ;
-        start the workgraph to run it.
+        The document is the one ``cwltool --pack`` makes, self-contained and
+        without ``dirac:`` hints: a ``$graph`` whose ``#main`` workflow has
+        exactly one step, its ``run`` naming another entry or holding an inline
+        body. The hints are submitted beside it, by the packed id of the object
+        that held them: ``Workgraph`` on ``#main``\\ , ``Feeder`` on a workflow
+        input and ``Transformation`` on the step. The workgraph and its
+        transformation are created ``New``\\ ; start the workgraph to run it.
 
         :param body: Required.
         :type body: IO[bytes]
@@ -4277,20 +4281,22 @@ class TransformationsOperations:
 
     @distributed_trace
     def submit_workgraph(
-        self, body: Union[dict[str, Any], IO[bytes]], **kwargs: Any
+        self, body: Union[_models.WorkgraphSubmission, IO[bytes]], **kwargs: Any
     ) -> _models.WorkgraphSubmissionResult:
         """Submit Workgraph.
 
         Submit a workgraph made of a single transformation.
 
-        The document is the one ``cwltool --pack`` makes, self-contained: a
-        ``$graph`` whose ``#main`` workflow has exactly one step carrying
-        ``dirac:Transformation``\\ , its ``run`` naming another entry or holding an
-        inline body. The workgraph and its transformation are created ``New``\\ ;
-        start the workgraph to run it.
+        The document is the one ``cwltool --pack`` makes, self-contained and
+        without ``dirac:`` hints: a ``$graph`` whose ``#main`` workflow has
+        exactly one step, its ``run`` naming another entry or holding an inline
+        body. The hints are submitted beside it, by the packed id of the object
+        that held them: ``Workgraph`` on ``#main``\\ , ``Feeder`` on a workflow
+        input and ``Transformation`` on the step. The workgraph and its
+        transformation are created ``New``\\ ; start the workgraph to run it.
 
-        :param body: Is either a {str: Any} type or a IO[bytes] type. Required.
-        :type body: dict[str, any] or IO[bytes]
+        :param body: Is either a WorkgraphSubmission type or a IO[bytes] type. Required.
+        :type body: ~_generated.models.WorkgraphSubmission or IO[bytes]
         :return: WorkgraphSubmissionResult
         :rtype: ~_generated.models.WorkgraphSubmissionResult
         :raises ~azure.core.exceptions.HttpResponseError:
@@ -4315,7 +4321,7 @@ class TransformationsOperations:
         if isinstance(body, (IOBase, bytes)):
             _content = body
         else:
-            _json = self._serialize.body(body, "{object}")
+            _json = self._serialize.body(body, "WorkgraphSubmission")
 
         _request = build_transformations_submit_workgraph_request(
             content_type=content_type,

@@ -2070,6 +2070,44 @@ class VOInfo(_serialization.Model):
         self.default_group = default_group
 
 
+class WorkgraphSubmission(_serialization.Model):
+    """A workgraph to submit: the packed CWL document and its ``dirac:`` hints.
+
+    The document is the one ``cwltool --pack`` makes, holding no ``dirac:``
+    hint or field. Those travel in ``hints``\\ , by the packed id of the object
+    that held them in the CWL files and then by bare name, as the CLI's
+    ``pack`` returns them (\\ ``diracx.core.cwl.DiracHints``\\ ).
+
+    All required parameters must be populated in order to send to server.
+
+    :ivar document: Document. Required.
+    :vartype document: dict[str, any]
+    :ivar hints: Hints. Required.
+    :vartype hints: dict[str, dict[str, any]]
+    """
+
+    _validation = {
+        "document": {"required": True},
+        "hints": {"required": True},
+    }
+
+    _attribute_map = {
+        "document": {"key": "document", "type": "{object}"},
+        "hints": {"key": "hints", "type": "{{object}}"},
+    }
+
+    def __init__(self, *, document: dict[str, Any], hints: dict[str, dict[str, Any]], **kwargs: Any) -> None:
+        """
+        :keyword document: Document. Required.
+        :paramtype document: dict[str, any]
+        :keyword hints: Hints. Required.
+        :paramtype hints: dict[str, dict[str, any]]
+        """
+        super().__init__(**kwargs)
+        self.document = document
+        self.hints = hints
+
+
 class WorkgraphSubmissionResult(_serialization.Model):
     """What a successful workgraph submission created.
 
