@@ -243,7 +243,7 @@ async def test_parcel_runs_to_done(
     assert await CondorStatusCollectorTask().execute(transformation_db) == 0
     assert schedd.removed == []
 
-    # A completed job with exit code 0 makes it Done, and is removed
+    # A completed job with exit code 0 makes it Done
     schedd.ads[0] |= {"JobStatus": 4, "ExitCode": 0}
     assert await CondorStatusCollectorTask().execute(transformation_db) == 1
     assert (await parcel_state(transformation_db, parcel_id))[0] == ParcelStatus.DONE
@@ -256,7 +256,10 @@ async def test_parcel_runs_to_done(
             ).scalars()
         )
     assert statuses == {InputStatus.PROCESSED}
-    assert schedd.removed == ["42.0"]
+    # The job stays in the queue, and reading it again changes nothing
+    assert await CondorStatusCollectorTask().execute(transformation_db) == 0
+    assert (await parcel_state(transformation_db, parcel_id))[0] == ParcelStatus.DONE
+    assert schedd.removed == []
 
 
 @pytest.mark.parametrize(
@@ -280,7 +283,31 @@ async def test_jobs_that_fail(
     ]
     assert await CondorStatusCollectorTask().execute(transformation_db) == 1
     assert (await parcel_state(transformation_db, parcel_id))[0] == ParcelStatus.FAILED
-    assert schedd.removed == ["42.0"]
+    assert schedd.removed == []
+
+
+async def test_a_job_held_while_spooling_is_not_finished(
+    transformation_db: TransformationDB, transformation_id: UUID, schedd, scheduled
+):
+    parcel_id = await add_parcel(transformation_db, transformation_id, 1)
+    await CondorComputeBackendMonitorTask().execute(transformation_db)
+    await CondorSubmitParcelTask(parcel_id=str(parcel_id)).execute(transformation_db)
+
+    # A spooled job is held until its input files are spooled
+    schedd.ads = [
+        {
+            "DiracXParcelID": str(parcel_id),
+            "JobStatus": 5,
+            "HoldReasonCode": 16,
+            "ClusterId": 42,
+            "ProcId": 0,
+        }
+    ]
+    assert await CondorStatusCollectorTask().execute(transformation_db) == 0
+    assert (await parcel_state(transformation_db, parcel_id))[0] == (
+        ParcelStatus.ASSIGNED
+    )
+    assert schedd.removed == []
 
 
 async def test_other_jobs_are_left_alone(transformation_db: TransformationDB, schedd):

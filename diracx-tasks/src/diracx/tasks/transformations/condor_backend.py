@@ -11,7 +11,8 @@ The work is split in three tasks:
   of parcels and schedules one :class:`CondorSubmitParcelTask` per parcel;
 * :class:`CondorSubmitParcelTask` submits one parcel's job;
 * :class:`CondorStatusCollectorTask` runs periodically, reads the jobs the
-  schedd holds, records how each finished one ended and removes it.
+  schedd holds and records how each finished one ended. Jobs are never
+  removed: finished ones stay in the queue, to be looked at.
 
 A job names its parcel in its ``DiracXParcelID`` attribute, so the HTCondor
 job id is never stored. The HTCondor Python bindings are imported only when a
@@ -69,6 +70,9 @@ TOKEN_ENV = "CONDOR_TOKEN"  # noqa: S105
 COMPLETED = 4
 HELD = 5
 REMOVED = 3
+# HTCondor's HoldReasonCode of a spooled job waiting for its input files:
+# not a failure, the job is released once they are spooled
+SPOOLING_INPUT = 16
 
 
 class CondorComputeBackendSettings(ServiceSettingsBase):
@@ -201,19 +205,12 @@ def _query() -> list[dict[str, Any]]:
                 PARCEL_ATTRIBUTE,
                 "JobStatus",
                 "ExitCode",
+                "HoldReasonCode",
                 "ClusterId",
                 "ProcId",
             ],
         )
     return [dict(ad) for ad in ads]
-
-
-def _remove(job_ids: list[str]) -> None:
-    """Remove jobs from the schedd's queue, by ``<cluster>.<proc>``."""
-    import htcondor2
-
-    with _schedd() as schedd:
-        schedd.act(htcondor2.JobAction.Remove, job_ids)
 
 
 class SubmitRetryPolicy(ExponentialBackoff):
@@ -337,9 +334,11 @@ class CondorStatusCollectorTask(PeriodicBaseTask):
     """Periodically record how the backend's finished jobs ended.
 
     A completed job with exit code 0 makes its parcel ``Done``; any other
-    exit code, a held job and a removed one make it ``Failed``. A job is
-    removed from the queue once its parcel's outcome is committed. Only the
-    jobs of this database's ``condor`` parcels are touched.
+    exit code, a held job and a removed one make it ``Failed``. A job held
+    while its input files are spooled is not finished. Only the jobs of this
+    database's ``condor`` parcels are looked at, and none is removed:
+    finished jobs stay in the queue, and recording an outcome a second time
+    changes nothing.
     """
 
     priority = Priority.BACKGROUND
@@ -363,6 +362,8 @@ class CondorStatusCollectorTask(PeriodicBaseTask):
         for ad in ads:
             status = ad.get("JobStatus")
             if status not in (COMPLETED, HELD, REMOVED):
+                continue
+            if status == HELD and ad.get("HoldReasonCode") == SPOOLING_INPUT:
                 continue
             try:
                 parcel_id = UUID(str(ad[PARCEL_ATTRIBUTE]))
@@ -390,9 +391,4 @@ class CondorStatusCollectorTask(PeriodicBaseTask):
                         "is Done" if succeeded else "failed",
                         job_id,
                     )
-        # After the commit: a job removed before its outcome is recorded
-        # would be lost
-        to_remove = [finished[parcel_id][1] for parcel_id in ours]
-        if to_remove:
-            await asyncio.to_thread(_remove, to_remove)
         return recorded

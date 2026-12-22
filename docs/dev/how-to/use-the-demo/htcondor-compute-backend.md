@@ -27,8 +27,9 @@ Three periodic or scheduled tasks share the work:
 - **`CondorStatusCollectorTask`** reads the jobs the schedd holds. A job that
     completed with exit code 0 makes its parcel `Done` and its inputs
     `Processed`. A job with another exit code, a held job and a removed job
-    make it `Failed`. The collector then removes the finished jobs from the
-    queue.
+    make it `Failed`. A job held while its input files are spooled is not
+    finished yet. The collector removes no job: finished ones stay in the
+    queue, with their output, until you remove them.
 
 A job names its parcel in the `DiracXParcelID` attribute, which is how the
 collector finds its parcel. The collector only touches jobs whose parcel is
@@ -89,7 +90,10 @@ condor_q -name <schedd> -pool <collector> \
 - **cwltool stands in for the parcel wrapper.** It is installed with pip in
     every job.
 - **No outputs are registered.** A parcel's outputs stay in the job's
-    sandbox, which is removed with the job.
+    sandbox on the schedd.
+- **Finished jobs pile up in the queue.** Remove them yourself once you have
+    looked at them:
+    `condor_rm -constraint 'DiracXParcelID =!= undefined && JobStatus == 4'`.
 - **One fed input.** The fed input is the only step input sourced from a
     workflow input.
 - **A slow or unreachable schedd freezes the worker.** The HTCondor calls
