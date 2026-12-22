@@ -170,6 +170,11 @@ def submit_description(
         "when_to_transfer_output": "ON_EXIT",
         "output": "parcel.out",
         "error": "parcel.err",
+        # The job event log, which condor_watch_q follows. Set as the
+        # attribute rather than with "log", which condor_submit makes an
+        # absolute path on the submitting machine: kept relative, it lands
+        # in the job's spool directory with the output and error
+        "+UserLog": '"parcel.log"',
         "request_cpus": "1",
         "request_memory": "2000",
         "request_disk": "2000000",

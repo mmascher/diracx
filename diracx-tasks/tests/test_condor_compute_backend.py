@@ -210,6 +210,8 @@ def test_submit_description(tmp_path):
     )
     assert description["when_to_transfer_output"] == "ON_EXIT"
     assert description["+DiracXParcelID"] == f'"{parcel_id}"'
+    # Relative, so that it lands in the job's spool directory
+    assert description["+UserLog"] == '"parcel.log"'
 
 
 async def test_parcel_runs_to_done(
