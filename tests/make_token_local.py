@@ -8,7 +8,7 @@ from pathlib import Path
 from uuid_utils import uuid7
 
 from diracx.core.models.auth import AccessTokenPayload, TokenResponse
-from diracx.core.properties import NORMAL_USER
+from diracx.core.properties import NORMAL_USER, PRODUCTION_MANAGEMENT
 from diracx.core.settings import AuthSettings
 from diracx.core.utils import write_credentials
 from diracx.db.sql.utils import uuid7_to_datetime
@@ -29,7 +29,8 @@ def main(token_keystore: str):
     dirac_group = "admin"
     sub = "75212b23-14c2-47be-9374-eb0113b0575e"
     preferred_username = "localuser"
-    dirac_properties = [str(NORMAL_USER)]
+    # ProductionManagement: submitting and starting workgraphs needs it
+    dirac_properties = [str(NORMAL_USER), str(PRODUCTION_MANAGEMENT)]
     settings = AuthSettings(token_keystore=token_keystore)
     expires_in = 7 * 24 * 60 * 60
     jti = uuid7()
