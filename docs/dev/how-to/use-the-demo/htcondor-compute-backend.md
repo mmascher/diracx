@@ -7,7 +7,8 @@ schedd, and records how each job ended.
 
 Until the parcel wrapper exists, each job runs the reference CWL runner,
 cwltool, on the parcel's process. The job installs cwltool with pip, so the
-worker node needs `python3` and outbound internet access.
+worker node needs outbound internet access. It also needs Python 3.9 or later:
+where the node's is older, as on EL7 and EL8, the job takes CMSSW's from CVMFS.
 
 This page uses `run_local.sh`, whose environment has the HTCondor Python
 bindings on Linux. On macOS, install the bindings yourself, for instance
@@ -44,9 +45,12 @@ Each job carries three files:
     descriptor (`{"seed": 3}` gives `3`), or the descriptor itself. The
     parcel's own parameters are applied on top;
 - `run_parcel.sh`: installs cwltool and runs
-    `cwltool --no-container process.json#<entry> job.json`.
+    `cwltool --no-container process.json#<entry> job.json`. If that fails, what
+    the steps logged comes back in `failed-logs.tar.gz`.
 
-With the demo workgraph, a parcel of the seeds 3 and 4 runs `echo 3 4`.
+With the demo workgraph, a parcel of the seeds 3 and 4 runs `echo 3 4`. For a
+real payload, see the
+CMS StepChain workgraph in `scripts/workgraphs/stepchain/`.
 
 ## Switch it on
 
@@ -89,6 +93,11 @@ condor_q -name <schedd> -pool <collector> \
 
 - **cwltool stands in for the parcel wrapper.** It is installed with pip in
     every job.
+- **No container is started.** `DockerRequirement` is ignored: the whole
+    process runs in the operating system the job lands on, which you ask the
+    pool for in the submit attributes.
+- **No JavaScript engine.** A process with `InlineJavascriptRequirement` fails
+    unless the node has Node.js.
 - **No outputs are registered.** A parcel's outputs stay in the job's
     sandbox on the schedd.
 - **Finished jobs pile up in the queue.** Remove them yourself once you have
