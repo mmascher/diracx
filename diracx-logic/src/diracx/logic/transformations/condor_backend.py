@@ -45,6 +45,8 @@ CONDOR_BACKEND_NAME = "condor"
 PROCESS_FILE = "process.json"
 JOB_FILE = "job.json"
 WRAPPER_FILE = "run_parcel.sh"
+# What the wrapper always leaves for HTCondor to send back: the steps' logs
+LOGS_FILE = "parcel-logs.tar.gz"
 
 
 class UnrunnableParcelError(ValueError):

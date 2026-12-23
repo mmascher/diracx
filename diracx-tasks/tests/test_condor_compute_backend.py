@@ -209,6 +209,8 @@ def test_submit_description(tmp_path):
         f"{tmp_path / 'process.json'}, {tmp_path / 'job.json'}"
     )
     assert description["when_to_transfer_output"] == "ON_EXIT"
+    # Not every file the job made
+    assert description["transfer_output_files"] == "parcel-logs.tar.gz"
     assert description["+DiracXParcelID"] == f'"{parcel_id}"'
     # Relative, so that it lands in the job's spool directory
     assert description["+UserLog"] == '"parcel.log"'

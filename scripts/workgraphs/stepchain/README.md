@@ -83,7 +83,8 @@ python scripts/submit_workgraph.py /tmp/stepchain/workgraph.cwl --start
 
 ## Not done yet
 
-- **Stage-out.** The outputs come back with the job: a few MB for 10 events,
-    but about 0.5 GB of AOD for the 830 events of a real job.
+- **Stage-out.** The ROOT files are lost with the job: they are too big to
+    send back to the schedd. `parcel.out` lists them with their size, and
+    `parcel-logs.tar.gz` has the log and the job report of each step.
 - **Several copies of step 1** (`NumCopies`), to use all the cores.
 - **Any other shape of request**, such as one that keeps other outputs.

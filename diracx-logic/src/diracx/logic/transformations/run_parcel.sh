@@ -22,6 +22,56 @@ REQUIREMENTS="cwltool==3.1.20251031082601 urllib3<2"
 # by itself: grid credentials, and where the site's configuration and CMSSW are
 PASS_ON="X509_USER_PROXY X509_CERT_DIR X509_VOMS_DIR BEARER_TOKEN_FILE SITECONFIG_PATH VO_CMS_SW_DIR"
 
+# What the steps logged goes to $LOGS.tar.gz, the only file HTCondor sends back
+# besides the job's output and error. A schedd can limit how much that is, and
+# those of CRAB hold a job above 5 MB. So a log keeps this many bytes of its
+# start and of its end: the 12 logs of a six-step chain stay below 4 MB.
+LOGS=parcel-logs
+KEEP_START=100000
+KEEP_END=200000
+
+# Print a file, without its middle if it is too long
+# shellcheck disable=SC2329
+shorten() {
+    size=$(wc -c < "$1")
+    cut=$((size - KEEP_START - KEEP_END))
+    if [ "$cut" -le 0 ]; then
+        cat "$1"
+    else
+        head -c "$KEEP_START" "$1"
+        printf '\n\n[... %s bytes left out ...]\n\n' "$cut"
+        tail -c "$KEEP_END" "$1"
+    fi
+}
+
+# Runs however the job ends, as HTCondor holds a job that lacks a file to send
+# back. The logs of a step that failed are still in the step's own directory.
+# shellcheck disable=SC2329
+save_logs() {
+    rc=$?
+    { set +eux; } 2>/dev/null
+    trap - EXIT
+    mkdir -p "$LOGS"
+    find . \( -path ./cwltool-venv -o -path "./$LOGS" \) -prune -o -type f \
+        \( -name '*.log' -o -name '*.stdout' -o -name '*.stderr' \
+        -o -name '*-job_report.xml' -o -name '*-tweak.json' \) -print |
+        while IFS= read -r file; do
+            mkdir -p "$LOGS/$(dirname "$file")"
+            case "$file" in
+                *.xml | *.json) cp "$file" "$LOGS/$file" ;;
+                *) shorten "$file" > "$LOGS/$file" ;;
+            esac
+        done
+    tar czf "$LOGS.tar.gz" "$LOGS"
+    echo "=== Saved in $LOGS.tar.gz:"
+    tar tzf "$LOGS.tar.gz" | grep -v '/$'
+    echo "=== Files at the end; only $LOGS.tar.gz is sent back"
+    date
+    ls -la
+    exit "$rc"
+}
+trap save_logs EXIT
+
 echo "=== Node"
 hostname
 date
@@ -89,7 +139,7 @@ cat job.json
 echo
 
 # Everything the steps write stays in the job's own directory, and is left
-# there so that the logs of a step that fails can be saved
+# there for save_logs
 options="--no-container --leave-tmpdir --tmpdir-prefix $PWD/tmp/ --tmp-outdir-prefix $PWD/steps/"
 for name in $PASS_ON; do
     if printenv "$name" > /dev/null; then
@@ -110,18 +160,4 @@ set +x
 
 echo
 echo "=== cwltool exit code: $rc"
-if [ "$rc" -ne 0 ]; then
-    # What the steps logged is in their own directories, which are not
-    # transferred back
-    find steps tmp -type f \( -name '*.log' -o -name '*-job_report.xml' -o -name '*-tweak.json' \) \
-        > failed-logs.txt 2>/dev/null || true
-    if [ -s failed-logs.txt ]; then
-        tar czf failed-logs.tar.gz -T failed-logs.txt
-        echo "=== Saved in failed-logs.tar.gz:"
-        cat failed-logs.txt
-    fi
-    rm -f failed-logs.txt
-fi
-date
-ls -la
 exit "$rc"

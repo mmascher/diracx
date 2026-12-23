@@ -45,8 +45,18 @@ Each job carries three files:
     descriptor (`{"seed": 3}` gives `3`), or the descriptor itself. The
     parcel's own parameters are applied on top;
 - `run_parcel.sh`: installs cwltool and runs
-    `cwltool --no-container process.json#<entry> job.json`. If that fails, what
-    the steps logged comes back in `failed-logs.tar.gz`.
+    `cwltool --no-container process.json#<entry> job.json`.
+
+Three files come back to the job's spool directory on the schedd:
+
+- `parcel.out`: the node, the job's files and environment, cwltool's exit code
+    and the files the job ended with;
+- `parcel.err`: what the wrapper and cwltool did;
+- `parcel-logs.tar.gz`: what the steps logged, whether they failed or not. A
+    log of more than 300 kB keeps only its first 100 kB and last 200 kB.
+
+Nothing else is sent back, as a schedd can limit what it accepts: those of
+CRAB hold a job that returns more than 5 MB.
 
 With the demo workgraph, a parcel of the seeds 3 and 4 runs `echo 3 4`. For a
 real payload, see the
@@ -98,8 +108,9 @@ condor_q -name <schedd> -pool <collector> \
     pool for in the submit attributes.
 - **No JavaScript engine.** A process with `InlineJavascriptRequirement` fails
     unless the node has Node.js.
-- **No outputs are registered.** A parcel's outputs stay in the job's
-    sandbox on the schedd.
+- **Outputs are lost.** Nothing stages a parcel's outputs out or registers
+    them, and they are not sent back to the schedd: `parcel.out` only lists
+    them with their size.
 - **Finished jobs pile up in the queue.** Remove them yourself once you have
     looked at them:
     `condor_rm -constraint 'DiracXParcelID =!= undefined && JobStatus == 4'`.

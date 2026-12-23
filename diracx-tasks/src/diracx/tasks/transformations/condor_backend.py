@@ -50,7 +50,7 @@ from diracx.logic.transformations import (
     mark_finished,
     mark_submitted,
 )
-from diracx.logic.transformations.condor_backend import WRAPPER_FILE
+from diracx.logic.transformations.condor_backend import LOGS_FILE, WRAPPER_FILE
 from diracx.tasks.plumbing.base_task import BaseTask, PeriodicBaseTask
 from diracx.tasks.plumbing.depends import NoTransaction
 from diracx.tasks.plumbing.enums import Priority, Size
@@ -168,6 +168,9 @@ def submit_description(
         "transfer_input_files": ", ".join(inputs),
         "should_transfer_files": "YES",
         "when_to_transfer_output": "ON_EXIT",
+        # Without a list, HTCondor sends back every file the job made, and
+        # the schedd holds the job if that is more than it accepts
+        "transfer_output_files": LOGS_FILE,
         "output": "parcel.out",
         "error": "parcel.err",
         # The job event log, which condor_watch_q follows. Set as the

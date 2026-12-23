@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import json
+import subprocess
+import tarfile
+from importlib.resources import files
 from pathlib import Path
 
 import pytest
@@ -30,6 +33,8 @@ from diracx.logic.transformations import (
 )
 from diracx.logic.transformations.condor_backend import (
     CONDOR_BACKEND_NAME,
+    LOGS_FILE,
+    WRAPPER_FILE,
     fed_input_name,
     input_value,
 )
@@ -269,3 +274,42 @@ async def test_condor_parcels(transformation_db, demo):
             [claimed, unclaimed, uuid7()], transformation_db=db
         ) == {claimed}
         assert await condor_parcels([], transformation_db=db) == set()
+
+
+def test_wrapper_always_leaves_shortened_logs(tmp_path):
+    # A python3 that cannot make the virtual environment: the job ends early
+    python = tmp_path / "bin" / "python3"
+    python.parent.mkdir()
+    python.write_text('#!/bin/sh\n[ "$1" = -c ] || exit 3\n')
+    python.chmod(0o755)
+
+    job_dir = tmp_path / "job"
+    step_dir = job_dir / "steps" / "abc"
+    step_dir.mkdir(parents=True)
+    (job_dir / "job.json").write_text("{}")
+    (job_dir / "output.root").write_text("too big to send back")
+    (step_dir / "step1-stdout.log").write_text("S" * 150_000 + "E" * 250_000)
+    (step_dir / "step1-stderr.log").write_text("short")
+
+    wrapper = files("diracx.logic.transformations").joinpath(WRAPPER_FILE)
+    result = subprocess.run(  # noqa: S603
+        ["/bin/sh", str(wrapper), "process.json", "job.json"],
+        cwd=job_dir,
+        env={"PATH": f"{python.parent}:/usr/bin:/bin"},
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode == 3, result.stderr
+    with tarfile.open(job_dir / LOGS_FILE) as archive:
+        logs = {
+            Path(member.name).name: archive.extractfile(member).read().decode()
+            for member in archive.getmembers()
+            if member.isfile()
+        }
+    assert logs == {
+        "step1-stdout.log": "S" * 100_000
+        + "\n\n[... 100000 bytes left out ...]\n\n"
+        + "E" * 200_000,
+        "step1-stderr.log": "short",
+    }
