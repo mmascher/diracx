@@ -6,6 +6,7 @@ __all__ = [
     "FEEDER_KIND",
     "PACKER_KIND",
     "CompiledWorkgraph",
+    "EventBasedPackerArgs",
     "FixedSizePackerArgs",
     "IntegerFeederArgs",
     "InvalidProcessError",
@@ -19,6 +20,7 @@ __all__ = [
     "compile_workgraph",
     "complete_on_dummy_backend",
     "condor_parcels",
+    "event_based_packer",
     "fail_unsubmitted",
     "feed_transformation",
     "fixed_size_packer",
@@ -54,7 +56,12 @@ from .dummy_compute_backend import (
 )
 from .feeders import IntegerFeederArgs, integer_feeder
 from .feeding import feed_transformation, list_feedable_transformation_ids
-from .packers import FixedSizePackerArgs, fixed_size_packer
+from .packers import (
+    EventBasedPackerArgs,
+    FixedSizePackerArgs,
+    event_based_packer,
+    fixed_size_packer,
+)
 from .packing import list_packable_transformation_ids, pack_transformation
 from .parcels import set_parcel_status
 from .plugins import (

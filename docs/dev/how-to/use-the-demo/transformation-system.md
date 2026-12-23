@@ -97,8 +97,7 @@ Open the URL it prints and log in as `admin@example.com` with the password
 
 The demo workgraph, in `scripts/workgraphs/demo/`, runs `echo` once per
 parcel. Its feeder is `Integer`, issuing the seeds 0 to 9, and its packer is
-`FixedSize`, grouping them two by two. These are the only feeder and packer
-DiracX installs.
+`FixedSize`, grouping them two by two.
 
 There is no `dirac` command to submit a workgraph yet, so use the script
 that stands in for it. It packs the CWL files, submits them and, with
@@ -176,8 +175,8 @@ run logs `Packed transformation <id>: ... parcels_created=5 inputs_assigned=10 .
     succeeds, its command is never executed and it produces no output files.
     The [HTCondor compute backend](htcondor-compute-backend.md) runs parcels
     with cwltool, with `run_local.sh` rather than the demo.
-- **One feeder and one packer.** DiracX installs only the `Integer` feeder
-    and the `FixedSize` packer. A workgraph naming another plugin is still
+- **Few plugins.** DiracX installs only the `Integer` feeder, and the
+    `FixedSize` and `EventBased` packers. A workgraph naming another plugin is still
     accepted, but every feeder or packer run then fails with
     `No feeder named '<name>' is registered` (or packer).
 - **No `dirac` command.** A script stands in for submitting and starting a

@@ -80,7 +80,10 @@ A transformation then uses it with `Packer = "ByRun"` and, for example, `PackerA
 
 A synchronous generator function is rejected when the packer is loaded: it could not wait for the database between pages of inputs, so it would have to be offered every claimed input at once, and anything slow it did would block the worker.
 
-DiracX ships one packer, `FixedSize`, which makes parcels of `group_size` inputs in the order they are offered and holds back a smaller last group until the feeder is off or a flush is requested.
+DiracX ships two packers:
+
+- `FixedSize` makes parcels of `group_size` inputs in the order they are offered and holds back a smaller last group until the feeder is off or a flush is requested.
+- `EventBased` makes one parcel per input, for simulation. The input is the index of a job, as the `Integer` feeder issues them, and the parcel's parameters give that job its own luminosity section (`first_lumi`) and `events_per_job` events (`first_event`, `max_events`), following those of the job before.
 
 ## Configuration
 

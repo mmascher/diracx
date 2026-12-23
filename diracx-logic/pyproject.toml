@@ -42,6 +42,7 @@ fts_status = "diracx.logic.resource_status.source:FTSStatusSource"
 site_status = "diracx.logic.resource_status.source:SiteStatusSource"
 
 [project.entry-points."diracx.transformation.packers"]
+EventBased = "diracx.logic.transformations.packers:event_based_packer"
 FixedSize = "diracx.logic.transformations.packers:fixed_size_packer"
 
 [project.entry-points."diracx.transformation.feeders"]
